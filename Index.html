@@ -1,0 +1,494 @@
+<!DOCTYPE html>  <html lang="id">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1">  
+<title>PGSTORE - Digital Store</title>  
+<style>  
+*{box-sizing:border-box}  
+body{margin:0;background:#090d19;color:white;font-family:Arial,sans-serif}  
+header{background:#151d35;padding:20px;text-align:center;border-bottom:2px solid #754cff}  
+.logo{font-size:30px;font-weight:bold;color:#a98aff}  
+.logo span{color:white}  
+header p{font-size:12px;color:#abb5ce}  
+.container{max-width:850px;margin:auto;padding:15px}  
+.banner{padding:22px;border-radius:16px;background:linear-gradient(120deg,#5425c9,#142d60);margin:12px 0 18px}  
+.banner h2{margin:0 0 8px}  
+.banner p{font-size:13px;color:#e1dcff}  
+input{width:100%;padding:13px;border:1px solid #34415f;background:#151d35;color:white;border-radius:10px;margin:7px 0}  
+.categories{display:flex;gap:8px;overflow:auto;padding:10px 0}  
+.categories button{white-space:nowrap;background:#202b48;color:white;border:0;padding:10px 15px;border-radius:20px}  
+.categories button.active{background:#754cff}  
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}  
+.card{background:#151d35;border:1px solid #293552;border-radius:13px;padding:14px;cursor:pointer}  
+.card .emoji{font-size:30px}  
+.card h3{font-size:14px;margin:10px 0 5px}  
+.card p{font-size:11px;color:#aab4cf}  
+.panel{background:#151d35;border-radius:14px;padding:16px;margin-top:18px}  
+.hidden{display:none}  
+.item{background:#202b48;border:1px solid #344364;padding:12px;border-radius:10px;margin:8px 0;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:13px}  
+.item.selected{border:2px solid #a184ff;background:#33245d}  
+.price{color:#a98aff;font-weight:bold;white-space:nowrap}  
+.primary{width:100%;padding:14px;border:0;border-radius:10px;background:#754cff;color:white;font-weight:bold;margin-top:12px}  
+.secondary{background:#283652}  
+small{color:#aab4cf}  
+footer{text-align:center;padding:25px;color:#8490ad;font-size:12px}  
+</style>  
+</head>  
+<body>  <header>  
+ <div class="logo">PG<span>STORE</span></div>  
+ <p>DIGITAL STORE • TOP UP • PULSA • E-WALLET</p>  
+</header>  <div class="container">  
+ <div class="banner">  
+  <h2>Selamat Datang di PGSTORE!</h2>  
+  <p>Top up game dan produk digital mudah, cepat dan praktis.</p>  
+  <b>🔥 Banyak pilihan produk tersedia!</b>  
+ </div>   <input id="search" placeholder="Cari game atau produk..." oninput="renderProducts()">   <div class="categories">  
+  <button class="active" onclick="setCategory('Semua',this)">Semua</button>  
+  <button onclick="setCategory('Game',this)">Game</button>  
+  <button onclick="setCategory('Pulsa',this)">Pulsa</button>  
+  <button onclick="setCategory('Data',this)">Paket Data</button>  
+  <button onclick="setCategory('Ewallet',this)">E-Wallet</button>  
+  <button onclick="setCategory('Voucher',this)">Voucher</button>  
+ </div>   <h3>🔥 Pilih Produk</h3>  
+ <div class="grid" id="products"></div>   <div class="panel hidden" id="detail">  
+  <h3 id="productName">Pilih Nominal</h3>  
+  <small>Pilih item yang ingin kamu beli</small>  
+  <div id="items"></div>  <label>ID / Nomor Tujuan</label>
+<input id="target" placeholder="Masukkan ID game atau nomor HP">
+
+  <div id="serverField" class="hidden">  
+   <label>Server / Zone ID</label>  
+   <input id="server" placeholder="Masukkan Server ID">  
+  </div>    <div class="item">  
+   <span>Total pembayaran</span>  
+   <strong class="price" id="total">Rp0</strong>  
+  </div>  <button class="primary" onclick="order()">PESAN SEKARANG</button>
+<button class="primary secondary" onclick="closeDetail()">Kembali</button>
+
+ </div>  
+</div>  <footer>PGSTORE © 2026 — Digital Store</footer>  <script>  
+const WA_NUMBER="6283186832959"; // GANTI DENGAN NOMOR WA ADMIN  
+  
+let category="Semua";  
+let selectedProduct=null;  
+let selectedItem=null;  
+  
+const products=[  
+{  
+ id:"ff",name:"Free Fire",emoji:"🔥",cat:"Game",server:false,  
+ items:[  
+ ["5 Diamond",1000],["12 Diamond",2000],  
+ ["20 Diamond",3000],["30 Diamond",4500],  
+ ["50 Diamond",7000],["55 Diamond",7500],  
+ ["70 Diamond",9500],["100 Diamond",14000],  
+ ["120 Diamond",16000],["140 Diamond",19000],  
+ ["145 Diamond",20000],["210 Diamond",28000],  
+ ["280 Diamond",37000],["355 Diamond",47000],  
+ ["425 Diamond",56000],["500 Diamond",66000],  
+ ["720 Diamond",94000],["860 Diamond",112000],  
+ ["1000 Diamond",130000],["1450 Diamond",188000],  
+ ["2180 Diamond",280000],["3640 Diamond",460000],  
+ ["7290 Diamond",920000],  
+ ["Membership Mingguan",30000],  
+ ["Membership Bulanan",85000],  
+ ["Level Up Pass",25000],["Booyah Pass",45000]  
+ ]  
+},  
+{  
+ id:"ml",name:"Mobile Legends",emoji:"⚔️",cat:"Game",server:true,  
+ items:[  
+ ["5 Diamond",2000],["10 Diamond",3500],["12 Diamond",4000],  
+ ["14 Diamond",4500],["19 Diamond",6000],["28 Diamond",8500],  
+ ["36 Diamond",10500],["44 Diamond",13000],["56 Diamond",16000],  
+ ["59 Diamond",17000],["74 Diamond",21000],["86 Diamond",24000],  
+ ["100 Diamond",28000],["112 Diamond",31000],["144 Diamond",39000],  
+ ["170 Diamond",46000],["184 Diamond",50000],["222 Diamond",60000],  
+ ["257 Diamond",69000],["296 Diamond",79000],["344 Diamond",92000],  
+ ["408 Diamond",109000],["568 Diamond",150000],["716 Diamond",190000],  
+ ["875 Diamond",230000],["1159 Diamond",305000],  
+ ["1506 Diamond",395000],["2010 Diamond",525000],  
+ ["4830 Diamond",1250000],["9660 Diamond",2500000],  
+ ["Weekly Diamond Pass",30000],["Twilight Pass",150000],  
+ ["Starlight Membership",90000]  
+ ]  
+},  
+{  
+ id:"pubg",name:"PUBG Mobile",emoji:"🎯",cat:"Game",server:false,  
+ items:[  
+ ["15 UC",5000],["30 UC",9000],["60 UC",16000],  
+ ["120 UC",31000],["180 UC",45000],["325 UC",78000],  
+ ["385 UC",92000],["660 UC",155000],["720 UC",170000],  
+ ["985 UC",230000],["1320 UC",310000],["1800 UC",420000],  
+ ["2460 UC",570000],["3850 UC",880000],["8100 UC",1800000]  
+ ]  
+},  
+{  
+ id:"roblox",name:"Roblox",emoji:"🟥",cat:"Game",server:false,  
+ items:[  
+ ["80 Robux",18000],["160 Robux",35000],  
+ ["240 Robux",52000],["400 Robux",85000],  
+ ["800 Robux",165000],["1700 Robux",340000],  
+ ["Gift Card Roblox",50000]  
+ ]  
+},  
+{  
+ id:"valorant",name:"Valorant",emoji:"🎮",cat:"Game",server:false,  
+ items:[  
+ ["125 VP",18000],["420 VP",50000],["700 VP",80000],  
+ ["1375 VP",150000],["2400 VP",250000],  
+ ["4000 VP",410000],["8150 VP",820000]  
+ ]  
+},  
+{  
+ id:"genshin",name:"Genshin Impact",emoji:"✨",cat:"Game",server:false,  
+ items:[  
+ ["60 Genesis Crystal",16000],["300 + 30 Crystal",80000],  
+ ["980 + 110 Crystal",240000],["1980 + 260 Crystal",470000],  
+ ["3280 + 600 Crystal",750000],["6480 + 1600 Crystal",1500000],  
+ ["Blessing of the Welkin Moon",80000]  
+ ]  
+},  
+{  
+ id:"hsr",name:"Honkai Star Rail",emoji:"🚄",cat:"Game",server:false,  
+ items:[  
+ ["60 Oneiric Shard",16000],["Express Supply Pass",80000],  
+ ["300 + 30 Shard",80000],["980 + 110 Shard",240000],  
+ ["1980 + 260 Shard",470000],["3280 + 600 Shard",750000],  
+ ["6480 + 1600 Shard",1500000]  
+ ]  
+},  
+{  
+ id:"cod",name:"Call of Duty Mobile",emoji:"🎖️",cat:"Game",server:false,  
+ items:[  
+ ["31 CP",7000],["63 CP",13000],["128 CP",25000],  
+ ["321 CP",60000],["645 CP",120000],["800 CP",145000],  
+ ["1373 CP",240000],["2063 CP",360000],  
+ ["3564 CP",600000],["7656 CP",1200000]  
+ ]  
+},  
+{  
+ id:"hok",name:"Honor of Kings",emoji:"👑",cat:"Game",server:false,  
+ items:[  
+ ["8 Tokens",3000],["16 Tokens",5000],  
+ ["80 Tokens",20000],["240 Tokens",55000],  
+ ["400 Tokens",90000],["800 Tokens",175000],  
+ ["1200 Tokens",260000],["2400 Tokens",510000]  
+ ]  
+},  
+{  
+ id:"ab",name:"Arena Breakout",emoji:"🎯",cat:"Game",server:false,  
+ items:[  
+ ["60 Bonds",16000],["310 Bonds",75000],  
+ ["630 Bonds",145000],["1580 Bonds",350000],  
+ ["3200 Bonds",700000],["6500 Bonds",1400000]  
+ ]  
+},  
+{  
+ id:"aov",name:"Arena of Valor",emoji:"🛡️",cat:"Game",server:false,  
+ items:[  
+ ["40 Voucher",10000],["90 Voucher",20000],  
+ ["230 Voucher",50000],["470 Voucher",100000],  
+ ["950 Voucher",200000],["1430 Voucher",300000]  
+ ]  
+},  
+{  
+ id:"sausage",name:"Sausage Man",emoji:"🌭",cat:"Game",server:false,  
+ items:[  
+ ["60 Candy",16000],["180 Candy",45000],  
+ ["300 Candy",75000],["680 Candy",160000],  
+ ["1280 Candy",300000],["3280 Candy",750000]  
+ ]  
+},  
+{  
+ id:"steam",name:"Steam Wallet",emoji:"💻",cat:"Voucher",server:false,  
+ items:[  
+ ["Rp12.000",15000],["Rp45.000",50000],  
+ ["Rp60.000",67000],["Rp90.000",98000],  
+ ["Rp120.000",130000],["Rp250.000",270000],  
+ ["Rp400.000",430000]  
+ ]  
+},  
+{  
+ id:"minecraft",name:"Minecraft",emoji:"⛏️",cat:"Voucher",server:false,  
+ items:[  
+ ["Minecraft Gift Code",120000],["320 Minecoins",30000],  
+ ["1020 Minecoins",90000],["1720 Minecoins",150000],  
+ ["3500 Minecoins",300000]  
+ ]  
+},  
+{  
+ id:"telkomsel",name:"Pulsa Telkomsel",emoji:"📱",cat:"Pulsa",server:false,  
+ items:[  
+ ["5.000",7000],["10.000",12000],["15.000",17000],  
+ ["20.000",22000],["25.000",27000],["30.000",32000],  
+ ["50.000",52000],["75.000",77000],  
+ ["100.000",102000],["150.000",152000],["200.000",202000]  
+ ]  
+},  
+{  
+ id:"indosat",name:"Pulsa Indosat",emoji:"📱",cat:"Pulsa",server:false,  
+ items:[  
+ ["5.000",7000],["10.000",12000],["20.000",22000],  
+ ["25.000",27000],["50.000",52000],["100.000",102000],  
+ ["150.000",152000],["200.000",202000]  
+ ]  
+},  
+{  
+ id:"xl",name:"Pulsa XL",emoji:"📱",cat:"Pulsa",server:false,  
+ items:[  
+ ["5.000",7000],["10.000",12000],["15.000",17000],  
+ ["25.000",27000],["50.000",52000],  
+ ["100.000",102000],["200.000",202000]  
+ ]  
+},  
+{  
+ id:"tri",name:"Pulsa Tri",emoji:"📱",cat:"Pulsa",server:false,  
+ items:[  
+ ["5.000",7000],["10.000",12000],["20.000",22000],  
+ ["25.000",27000],["50.000",52000],  
+ ["100.000",102000],["200.000",202000]  
+ ]  
+},  
+{  
+ id:"axis",name:"Pulsa Axis",emoji:"📱",cat:"Pulsa",server:false,  
+ items:[  
+ ["5.000",7000],["10.000",12000],["20.000",22000],  
+ ["25.000",27000],["50.000",52000],["100.000",102000]  
+ ]  
+},  
+{  
+ id:"smartfren",name:"Pulsa Smartfren",emoji:"📱",cat:"Pulsa",server:false,  
+ items:[  
+ ["5.000",7000],["10.000",12000],["20.000",22000],  
+ ["50.000",52000],["100.000",102000]  
+ ]  
+},  
+{  
+ id:"dana",name:"DANA",emoji:"💙",cat:"Ewallet",server:false,  
+ items:[  
+ ["10.000",12000],["20.000",22000],["50.000",52000],  
+ ["100.000",102000],["200.000",202000],["500.000",502000]  
+ ]  
+},  
+{  
+ id:"gopay",name:"GoPay",emoji:"💚",cat:"Ewallet",server:false,  
+ items:[  
+ ["10.000",12000],["20.000",22000],["50.000",52000],  
+ ["100.000",102000],["200.000",202000],["500.000",502000]  
+ ]  
+},  
+{  
+ id:"ovo",name:"OVO",emoji:"💜",cat:"Ewallet",server:false,  
+ items:[  
+ ["10.000",12000],["20.000",22000],["50.000",52000],  
+ ["100.000",102000],["200.000",202000],["500.000",502000]  
+ ]  
+},  
+{  
+ id:"shopee",name:"ShopeePay",emoji:"🧡",cat:"Ewallet",server:false,  
+ items:[  
+ ["10.000",12000],["20.000",22000],["50.000",52000],  
+ ["100.000",102000],["200.000",202000],["500.000",502000]  
+ ]  
+},  
+{  
+ id:"pln",name:"Token PLN",emoji:"⚡",cat:"Voucher",server:false,  
+ items:[  
+ ["20.000",23000],["50.000",53000],["100.000",103000],  
+ ["200.000",203000],["500.000",503000],["1.000.000",1003000]  
+ ]  
+},  
+{  
+ id:"data-telkomsel",name:"Paket Data Telkomsel",emoji:"📶",cat:"Data",server:false,  
+ items:[  
+ ["1 GB",12000],["2 GB",18000],["3 GB",25000],  
+ ["5 GB",35000],["8 GB",50000],["10 GB",60000],  
+ ["15 GB",80000],["20 GB",100000],["30 GB",130000],  
+ ["50 GB",170000]  
+ ]  
+},  
+{  
+ id:"data-xl",name:"Paket Data XL",emoji:"📶",cat:"Data",server:false,  
+ items:[  
+ ["1 GB",10000],["2 GB",18000],["3 GB",25000],  
+ ["5 GB",35000],["10 GB",60000],["15 GB",80000],  
+ ["25 GB",110000],["50 GB",170000]  
+ ]  
+},  
+{  
+ id:"data-indosat",name:"Paket Data Indosat",emoji:"📶",cat:"Data",server:false,  
+ items:[  
+ ["1 GB",10000],["2 GB",18000],["3 GB",25000],  
+ ["5 GB",35000],["10 GB",55000],["15 GB",75000],  
+ ["25 GB",110000],["50 GB",160000]  
+ ]  
+}  
+];  
+  
+// KEUNTUNGAN KHUSUS FREE FIRE  
+function keuntunganFF(nominal){  
+ if(nominal<=12)return 200;  
+ if(nominal<=20)return 300;  
+ if(nominal<=55)return 500;  
+ if(nominal<=100)return 4000;  
+ if(nominal<=210)return 4500;  
+ return 5000;  
+}  
+  
+function hargaJual(product,item){  
+ if(product.id==="ff"){  
+  const nominal=parseInt(item[0].replace(/\D/g,""));  
+  if(!nominal)return item[1];  
+  return item[1]+keuntunganFF(nominal);  
+ }  
+ return item[1];  
+}  
+  
+function rupiah(n){  
+ return "Rp"+n.toLocaleString("id-ID");  
+}  
+  
+function renderProducts(){  
+ const q=document.getElementById("search").value.toLowerCase();  
+ const list=products.filter(p=>  
+  (category==="Semua"||p.cat===category)&&  
+  p.name.toLowerCase().includes(q)  
+ );  
+  
+ document.getElementById("products").innerHTML=list.map(p=>`  
+  <div class="card" onclick="openProduct('${p.id}')">  
+   <div class="emoji">${p.emoji}</div>  
+   <h3>${p.name}</h3>  
+   <p>${p.items.length} pilihan tersedia</p>  
+  </div>  
+ `).join("");  
+}  
+  
+function setCategory(cat,btn){  
+ category=cat;  
+ document.querySelectorAll(".categories button")  
+ .forEach(b=>b.classList.remove("active"));  
+ btn.classList.add("active");  
+ renderProducts();  
+}  
+  
+function openProduct(id){  
+ selectedProduct=products.find(p=>p.id===id);  
+ selectedItem=null;  
+  
+ document.getElementById("detail").classList.remove("hidden");  
+ document.getElementById("productName").innerText=  
+  selectedProduct.emoji+" "+selectedProduct.name;  
+  
+ document.getElementById("target").value="";  
+ document.getElementById("server").value="";  
+ document.getElementById("serverField")  
+ .classList.toggle("hidden",!selectedProduct.server);  
+  
+ document.getElementById("total").innerText="Rp0";  
+  
+ document.getElementById("items").innerHTML=  
+ selectedProduct.items.map((item,i)=>{  
+  const harga=hargaJual(selectedProduct,item);  
+  return `  
+   <div class="item" onclick="chooseItem(${i},this)">  
+    <span>${item[0]}</span>  
+    <span class="price">${rupiah(harga)}</span>  
+   </div>  
+  `;  
+ }).join("");  
+  
+ document.getElementById("detail")  
+ .scrollIntoView({behavior:"smooth"});  
+}  
+  
+function chooseItem(index,element){  
+ const item=selectedProduct.items[index];  
+ const harga=hargaJual(selectedProduct,item);  
+  
+ selectedItem=[item[0],harga];  
+  
+ document.querySelectorAll("#items .item")  
+ .forEach(e=>e.classList.remove("selected"));  
+  
+ element.classList.add("selected");  
+ document.getElementById("total").innerText=rupiah(harga);  
+}  
+  
+function closeDetail(){  
+ document.getElementById("detail").classList.add("hidden");  
+ selectedProduct=null;  
+ selectedItem=null;  
+}  
+  
+
+const BACKEND_URL = "https://pgstore-backend.vercel.app";
+
+async function order(){
+  if(!selectedProduct || !selectedItem){
+    alert("Silakan pilih nominal terlebih dahulu!");
+    return;
+  }
+
+  const target = document.getElementById("target").value.trim();
+  const server = document.getElementById("server").value.trim();
+
+  if(!target){
+    alert("Masukkan ID atau nomor tujuan!");
+    return;
+  }
+
+  if(selectedProduct.server && !server){
+    alert("Masukkan Server / Zone ID!");
+    return;
+  }
+
+  // Saat ini hanya tiga nominal Free Fire yang didukung
+  const productMap = {
+    "5 Diamond": "ff_5dm",
+    "12 Diamond": "ff_12dm",
+    "20 Diamond": "ff_20dm"
+  };
+
+  if(selectedProduct.id !== "ff" ||
+     !productMap[selectedItem[0]]){
+    alert("Pembayaran online untuk produk ini belum tersedia. Silakan hubungi admin.");
+    return;
+  }
+
+  const button = document.querySelector("#detail .primary");
+
+  try {
+    button.disabled = true;
+    button.innerText = "MEMBUAT PEMBAYARAN...";
+
+    const response = await fetch(
+      BACKEND_URL + "/api/create-payment",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          productId: productMap[selectedItem[0]]
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if(!response.ok || !data.success){
+      throw new Error(data.message || "Pembayaran gagal dibuat");
+    }
+
+    window.location.href = data.redirect_url;
+
+  } catch(error) {
+    alert("Gagal membuat pembayaran: " + error.message);
+    button.disabled = false;
+    button.innerText = "PESAN SEKARANG";
+  }
+}
+renderProducts();  
+</script>  </body>  
+  </html>
