@@ -315,25 +315,43 @@ const products=[
 }  
 ];  
   
-// KEUNTUNGAN KHUSUS FREE FIRE  
-function keuntunganFF(nominal){  
- if(nominal<=12)return 200;  
- if(nominal<=20)return 300;  
- if(nominal<=55)return 500;  
- if(nominal<=100)return 4000;  
- if(nominal<=210)return 4500;  
- return 5000;  
-}  
-  
-function hargaJual(product,item){  
- if(product.id==="ff"){  
-  const nominal=parseInt(item[0].replace(/\D/g,""));  
-  if(!nominal)return item[1];  
-  return item[1]+keuntunganFF(nominal);  
- }  
- return item[1];  
-}  
-  
+const BACKEND_URL = "https://pgstore-backend.vercel.app";
+
+function hargaJual(product,item){
+  return item[1];
+}
+
+async function loadFFProducts(){
+  try {
+    const response = await fetch(BACKEND_URL + "/api/products");
+    const data = await response.json();
+
+    if(!response.ok || !data.success){
+      throw new Error("Gagal mengambil katalog");
+    }
+
+    const allProducts = Array.isArray(data.products)
+      ? data.products
+      : Object.values(data.products || {});
+
+    const ffItems = allProducts
+      .filter(p => (p.category || "").toLowerCase().includes("free fire"))
+      .map(p => [
+        p.item_name || p.name,
+        Number(p.price),
+        p.id
+      ])
+      .filter(item => item[0] && Number.isFinite(item[1]) && item[2]);
+
+    products.find(p => p.id === "ff").items = ffItems;
+
+    renderProducts();
+  } catch(error) {
+    console.error(error);
+    alert("Katalog Free Fire gagal dimuat. Coba refresh website.");
+  }
+}
+
 function rupiah(n){  
  return "Rp"+n.toLocaleString("id-ID");  
 }  
@@ -391,19 +409,20 @@ function openProduct(id){
  document.getElementById("detail")  
  .scrollIntoView({behavior:"smooth"});  
 }  
-  
-function chooseItem(index,element){  
- const item=selectedProduct.items[index];  
- const harga=hargaJual(selectedProduct,item);  
-  
- selectedItem=[item[0],harga];  
-  
- document.querySelectorAll("#items .item")  
- .forEach(e=>e.classList.remove("selected"));  
-  
- element.classList.add("selected");  
- document.getElementById("total").innerText=rupiah(harga);  
-}  
+ 
+function chooseItem(index,element){
+  const item = selectedProduct.items[index];
+  const harga = hargaJual(selectedProduct,item);
+
+  selectedItem = [item[0], harga, item[2]];
+
+  document.querySelectorAll("#items .item")
+    .forEach(e => e.classList.remove("selected"));
+
+  element.classList.add("selected");
+  document.getElementById("total").innerText = rupiah(harga);
+}
+ 
   
 function closeDetail(){  
  document.getElementById("detail").classList.add("hidden");  
@@ -413,6 +432,7 @@ function closeDetail(){
   
 
 const BACKEND_URL = "https://pgstore-backend.vercel.app";
+
 
 async function order(){
   if(!selectedProduct || !selectedItem){
@@ -433,16 +453,8 @@ async function order(){
     return;
   }
 
-  // Saat ini hanya tiga nominal Free Fire yang didukung
-  const productMap = {
-    "5 Diamond": "ff_5dm",
-    "12 Diamond": "ff_12dm",
-    "20 Diamond": "ff_20dm"
-  };
-
-  if(selectedProduct.id !== "ff" ||
-     !productMap[selectedItem[0]]){
-    alert("Pembayaran online untuk produk ini belum tersedia. Silakan hubungi admin.");
+  if(selectedProduct.id !== "ff" || !selectedItem[2]){
+    alert("Pembayaran online untuk produk ini belum tersedia.");
     return;
   }
 
@@ -456,11 +468,9 @@ async function order(){
       BACKEND_URL + "/api/create-payment",
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: {"Content-Type":"application/json"},
         body: JSON.stringify({
-          productId: productMap[selectedItem[0]]
+          productId: selectedItem[2]
         })
       }
     );
@@ -479,6 +489,7 @@ async function order(){
     button.innerText = "PESAN SEKARANG";
   }
 }
+loadFFProducts();
 renderProducts();  
 </script>  </body>  
   </html>
