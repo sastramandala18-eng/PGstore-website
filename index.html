@@ -466,8 +466,10 @@ async function order(){
         method: "POST",
         headers: {"Content-Type":"application/json"},
         body: JSON.stringify({
-          productId: selectedItem[2]
-        })
+  productId: selectedItem[2],
+  targetId: target,
+  serverId: server || null
+})
       }
     );
 
